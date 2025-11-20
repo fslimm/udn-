@@ -1,0 +1,92 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: z-test-2
+  labels:
+    k8s.ovn.org/primary-user-defined-network: ""
+    fslim.redhat.com/cudn: "cudn2"
+---
+apiVersion: k8s.ovn.org/v1
+kind: ClusterUserDefinedNetwork
+metadata:
+  name: cudn2 
+spec:
+  namespaceSelector:  
+    matchLabels: 
+      fslim.redhat.com/cudn: cudn2 
+  network: 
+    topology: Layer3
+    layer3: 
+      role: Primary
+      subnets:
+        - cidr: 10.200.0.0/16
+          hostSubnet: 24
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config-2
+  namespace: z-test-2
+data:
+  nginx.conf: '
+events {
+}
+http {
+   server {
+       listen 8080;
+       location / {
+         return 200 "Hello world from NIGINX-2!\n";
+       }
+   }
+}
+'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-2
+  namespace: z-test-2
+  labels:
+    fslim.redhat.com/app: nginx-2 
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      fslim.redhat.com/app: nginx-2
+  template:
+    metadata:
+      labels:
+        fslim.redhat.com/app: nginx-2
+    spec:
+      containers:
+      - image: registry.redhat.io/ubi9/nginx-120:latest
+        name: test-nginx-2
+        command: ["nginx", "-g", "daemon off;"]
+        ports:
+        - containerPort: 8080
+        volumeMounts:
+        - name: config-vol
+          mountPath: /etc/nginx/
+      volumes:
+      - name: config-vol
+        configMap:
+          name: nginx-config-2
+          items:
+          - key: nginx.conf
+            path: nginx.conf
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service-2
+  namespace: z-test-2
+  labels:
+    fslim.redhat.com/app: nginx-2
+spec:
+  ports:
+  - port: 80
+    targetPort: 8080
+    protocol: TCP
+  selector:
+    fslim.redhat.com/app: nginx-2
+

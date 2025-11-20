@@ -1,0 +1,5 @@
+oc run -ti ubi --rm=true --image registry.access.redhat.com/ubi9 -n z-fred-1
+
+[root@ubi /]# curl 172.30.106.254:80
+
+Hello world from NIGINX-1!
